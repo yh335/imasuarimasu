@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"content="width=device-width, initial-scale=1.0">
+    <title>일본어 가족 호칭 마스터</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=Gaegu:wght@400;700&display=swap');
+        
+        body { font-family:'Noto Sans KR', sans-serif; background-color:#faf3e0; }
+        .font-jp { font-family:'Noto Sans JP', sans-serif; }
+        .comic-bubble {
+            position:relative;
+            background:#fff;
+            border:4px solid #000;
+            border-radius:24px;
+            padding:20px;
+            filter:drop-shadow(4px 4px 0px #eee);
+            z-index:20;
+        }
+        .comic-bubble::after {
+            content:'';
+            position:absolute;
+            bottom:-20px;
+            left:40px;
+            border-width:20px 20px 0 0;
+            border-style:solid;
+            border-color:#000 transparent transparent transparent;
+        }
+        .comic-bubble::before {
+            content:'';
+            position:absolute;
+            bottom:-12px;
+            left:44px;
+            border-width:14px 14px 0 0;
+            border-style:solid;
+            border-color:#fff transparent transparent transparent;
+            z-index:1;
+        }
+        .panel-border {
+            border:4px solid #000;
+            box-shadow:8px 8px 0px #ffd60a;
+        }
+        .choice-btn {
+            transition:all 0.2s;
+            border:4px solid #000;
+            box-shadow:0px 5px 0px #000;
+        }
+        .choice-btn:hover {
+            transform:translateY(-2px);
+            box-shadow:0px 7px 0px #000;
+        }
+        .choice-btn:active {
+            transform:translateY(2px);
+            box-shadow:0px 0px 0px #000;
+        }
+        .character-box {
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:flex-end;
+        }
+        .character-label {
+            font-size:14px;
+            font-weight:bold;
+            background:#000;
+            color:#fff;
+            padding:3px 10px;
+            border-radius:6px;
+            margin-top:6px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-3">
+    <div id="game-container"class="max-w-md w-full bg-white panel-border rounded-xl overflow-hidden mt-1">
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-200 h-4 border-b-2 border-black">
+            <div id="progress"class="bg-amber-400 h-full transition-all duration-300"style="width: 5%"></div>
+        </div>
+        <div class="p-4 sm:p-6">
+            <!-- Header -->
+            <div class="flex justify-between items-center mb-4">
+                <span id="stage-counter"class="text-black font-black text-sm tracking-widest">STAGE 01</span>
+                <span id="score-counter"class="font-bold text-sm bg-black text-white px-3 py-1 rounded">SCORE: 0</span>
+            </div>
+            <!-- Scenario Description (Font size increased to text-xl) -->
+            <div id="scenario-box"class="mb-5 bg-blue-50 p-4 border-2 border-black rounded-xl">
+                <p id="scenario-text"class="text-xl font-bold text-gray-900 leading-relaxed"></p>
+            </div>
+            <!-- Comic Panel Area -->
+            <div class="relative bg-white border-2 border-black rounded-xl p-4 mb-6 min-h-[350px] flex flex-col justify-between overflow-hidden">
+                <!-- Background Decoration -->
+                <div class="absolute inset-0 opacity-5 pointer-events-none"style="background-image: radial-gradient(#000 1.5px, transparent 1.5px); background-size: 12px 12px;"></div>
+                <!-- Speech Bubble (Font size increased to text-2xl) -->
+                <div class="comic-bubble w-full mb-6">
+                    <p id="speech-text"class="text-2xl font-black text-center font-jp leading-tight text-gray-900"></p>
+                </div>
+                <!-- Characters Row -->
+                <div id="scene-characters"class="flex justify-around items-end w-full h-44 z-10 relative">
+                    <!-- Characters Injected Here -->
+                </div>
+            </div>
+            <!-- Choices (Font size increased to text-2xl) -->
+            <div class="grid grid-cols-1 gap-3.5"id="choice-container">
+                <!-- Buttons Injected Here -->
+            </div>
+        </div>
+    </div>
+    <!-- Feedback Modal -->
+    <div id="feedback-modal"class="fixed inset-0 bg-black/85 hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white border-4 border-black rounded-3xl p-8 max-w-xs w-full text-center shadow-[10px_10px_0px_#000]">
+            <div id="feedback-icon"class="text-6xl mb-3"></div>
+            <h2 id="feedback-title"class="text-3xl font-black mb-2 italic"></h2>
+            <p id="feedback-desc"class="text-lg text-gray-800 mb-8 font-bold leading-snug"></p>
+            <button id="next-btn"class="w-full bg-black text-white font-bold py-4 rounded-2xl hover:bg-gray-800 transition uppercase text-lg tracking-widest">Next Scene</button>
+        </div>
+    </div>
+    <!-- Result Screen -->
+    <div id="result-screen"class="fixed inset-0 bg-[#faf3e0] hidden flex flex-col items-center justify-center p-8 z-50 text-center">
+        <div class="bg-white border-4 border-black p-10 rounded-[40px] shadow-[15px_15px_0px_#000] max-w-sm w-full">
+            <h1 class="text-4xl font-black mb-4 italic">CLEARED! 🎉</h1>
+            <p class="text-xl mb-10 font-bold text-gray-700">일본어 가족 호칭 마스터!</p>
+            <div class="mb-10">
+                <p class="text-gray-400 text-xs font-black uppercase mb-1 tracking-widest">Final Grade</p>
+                <p id="final-score"class="text-7xl font-black text-amber-500">0/20</p>
+            </div>
+            <button onclick="location.reload()"class="bg-black text-white px-10 py-4 rounded-full font-bold text-xl hover:scale-105 transition shadow-lg">PLAY AGAIN</button>
+        </div>
+    </div>
+    <script>
+        const commonFace = `
+            <circle cx="50" cy="50" r="45" fill="#ffe0bd" stroke="black" stroke-width="3"/>
+            <circle cx="33" cy="45" r="3.5" fill="black"/>
+            <circle cx="67" cy="45" r="3.5" fill="black"/>
+            <path d="M49 54 L51 54" stroke="black" stroke-width="2" stroke-linecap="round"/>
+            <path d="M38 72 Q50 82 62 72" fill="none" stroke="black" stroke-width="3" stroke-linecap="round"/>
+        `;
+        const charSVGs = {
+            me: `<svg viewBox="0 0 100 100" class="w-24 h-24">
+                <path d="M15 35 Q50 0 85 35 L85 55 Q50 45 15 55 Z" fill="#4a3728" stroke="black" stroke-width="2.5"/>
+                ${commonFace}
+            </svg>`,
+            sister: `<svg viewBox="0 0 100 100" class="w-24 h-24">
+                <path d="M10 40 Q10 5 50 5 Q90 5 90 40 L95 85 L5 85 Z" fill="#2d3436" stroke="black" stroke-width="2.5"/>
+                ${commonFace}
+            </svg>`,
+            mother: `<svg viewBox="0 0 100 100" class="w-24 h-24">
+                <circle cx="20" cy="30" r="13" fill="#634732" stroke="black" stroke-width="2"/>
+                <circle cx="35" cy="18" r="13" fill="#634732" stroke="black" stroke-width="2"/>
+                <circle cx="50" cy="15" r="13" fill="#634732" stroke="black" stroke-width="2"/>
+                <circle cx="65" cy="18" r="13" fill="#634732" stroke="black" stroke-width="2"/>
+                <circle cx="80" cy="30" r="13" fill="#634732" stroke="black" stroke-width="2"/>
+                <circle cx="88" cy="48" r="13" fill="#634732" stroke="black" stroke-width="2"/>
+                <circle cx="12" cy="48" r="13" fill="#634732" stroke="black" stroke-width="2"/>
+                ${commonFace}
+            </svg>`,
+            father: `<svg viewBox="0 0 100 100" class="w-24 h-24">
+                <path d="M25 25 Q50 5 75 25" fill="none" stroke="black" stroke-width="6"/>
+                ${commonFace}
+                <path d="M30 65 L40 65 M60 65 L70 65" stroke="black" stroke-width="1.5"/>
+            </svg>`,
+            brother: `<svg viewBox="0 0 100 100" class="w-24 h-24">
+                <path d="M15 22 L85 22 L85 35 L15 35 Z" fill="#2d3436" stroke="black" stroke-width="2.5"/>
+                ${commonFace}
+            </svg>`,
+            stranger: `<svg viewBox="0 0 100 100" class="w-24 h-24">
+                <circle cx="50" cy="50" r="45" fill="#f1f2f6" stroke="black" stroke-width="3"/>
+                <circle cx="35" cy="45" r="3.5" fill="black"/>
+                <circle cx="65" cy="45" r="3.5" fill="black"/>
+                <path d="M35 70 L65 70" stroke="black" stroke-width="3" fill="none"/>
+            </svg>`,
+            friend: `<svg viewBox="0 0 100 100" class="w-24 h-24">
+                <path d="M10 28 L90 28" stroke="black" stroke-width="5" fill="none"/>
+                ${commonFace}
+            </svg>`,
+            young_bro: `<svg viewBox="0 0 100 100" class="w-18 h-18">
+                ${commonFace}
+            </svg>`,
+            young_sis: `<svg viewBox="0 0 100 100" class="w-18 h-18">
+                <path d="M15 35 Q50 -15 85 35" fill="#fab1a0" stroke="black" stroke-width="2.5"/>
+                ${commonFace}
+            </svg>`
+        };
+        const stages = [
+            {
+                scenario: "집에서 엄마를 부를 때 하는 말입니다.",
+                speech: "(엄마), 배고파요!",
+                choices: ["おかあさん", "はは"],
+                correct: 0,
+                desc: "직접 엄마를 부를 때는 존칭인 'おかあさん'을 사용합니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'mother', label: '엄마'}]
+            },
+            {
+                scenario: "집에서 아빠에게 말을 걸 때입니다.",
+                speech: "(아빠), 이거 보세요!",
+                choices: ["ちち", "おとうさん"],
+                correct: 1,
+                desc: "아빠를 직접 부를 때는 'おとうさん'이 자연스럽습니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'father', label: '아빠'}]
+            },
+            {
+                scenario: "언니(누나)에게 숙제를 도와달라고 합니다.",
+                speech: "(언니), 이것 좀 알려줘.",
+                choices: ["おねえさん", "あ네"],
+                choices: ["おねえさん", "あね"],
+                correct: 0,
+                desc: "언니나 누나를 직접 부를 때는 존칭인 'おねえさん'을 씁니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'sister', label: '언니'}]
+            },
+            {
+                scenario: "오빠(형)에게 같이 게임하자고 말합니다.",
+                speech: "(오빠), 같이 게임하자!",
+                choices: ["あに", "おにいさん"],
+                correct: 1,
+                desc: "오빠나 형을 직접 부를 때는 'おにいさん'이라고 합니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'brother', label: '오빠'}]
+            },
+            {
+                scenario: "친구에게 내 엄마를 소개하는 상황입니다.",
+                speech: "이쪽은 우리 (엄마)야.",
+                choices: ["おかあさん", "はは"],
+                correct: 1,
+                desc: "남에게 내 가족을 말할 때는 겸양어인 'はは'를 씁니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'mother', label: '내 엄마'}, {id: 'friend', label: '친구'}]
+            },
+            {
+                scenario: "선생님께 내 아빠의 직업을 말합니다.",
+                speech: "저의 (아빠)는 회사원입니다.",
+                choices: ["ちち", "おとうさん"],
+                correct: 0,
+                desc: "공적인 자리에서 내 아버지를 말할 때는 'ちち'라고 합니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'stranger', label: '선생님'}]
+            },
+            {
+                scenario: "처음 만난 사람에게 내 언니를 소개합니다.",
+                speech: "저에게는 (언니)가 한 명 있어요.",
+                choices: ["あね", "おねえさん"],
+                correct: 0,
+                desc: "남에게 내 언니를 말할 때는 'あね'를 사용합니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'sister', label: '내 언니'}, {id: 'stranger', label: '상대방'}]
+            },
+            {
+                scenario: "친구에게 내 오빠의 사진을 보여줍니다.",
+                speech: "이 사람이 우리 (오빠)야.",
+                choices: ["おにいさん", "あに"],
+                correct: 1,
+                desc: "남에게 내 오빠/형을 소개할 때는 'あ에'라고 합니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'friend', label: '친구'}]
+            },
+            {
+                scenario: "친구에게 내 남동생을 소개합니다.",
+                speech: "얘는 내 (남동생)이야.",
+                choices: ["おとうと", "おとうとさん"],
+                correct: 0,
+                desc: "내 동생을 소개할 때는 '산'을 붙이지 않고 'おとうと'라고만 합니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'young_bro', label: '남동생'}, {id: 'friend', label: '친구'}]
+            },
+            {
+                scenario: "친구에게 내 여동생을 소개합니다.",
+                speech: "내 (여동생)은 중학생이야.",
+                choices: ["いもうとさん", "いもうと"],
+                correct: 1,
+                desc: "내 여동생은 낮추어 'いもうと'라고 부릅니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'young_sis', label: '여동생'}, {id: 'friend', label: '친구'}]
+            },
+            {
+                scenario: "친구의 엄마에 대해 말할 때입니다.",
+                speech: "다나카 군의 (어머니)는 친절하시네.",
+                choices: ["おかあさん", "はは"],
+                correct: 0,
+                desc: "다른 사람의 가족을 말할 때는 반드시 존칭인 'おかあさん'을 씁니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'friend', label: '친구'}]
+            },
+            {
+                scenario: "선생님의 아드님께 아버님 안부를 묻습니다.",
+                speech: "(아버님)은 잘 계시니?",
+                choices: ["ちち", "おとうさん"],
+                correct: 1,
+                desc: "남의 아버지는 'おとうさん'이라고 높여 부릅니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'young_bro', label: '상대방'}]
+            },
+            {
+                scenario: "친구의 언니를 처음 만났습니다.",
+                speech: "사토 씨의 (언니)는 정말 미인이시네요.",
+                choices: ["お네에상", "아네"],
+                choices: ["お네에상", "あね"],
+                choices: ["おねえさん", "あね"],
+                correct: 0,
+                desc: "남의 언니나 누나는 'おねえさん'이라고 합니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'sister', label: '친구의 언니'}]
+            },
+            {
+                scenario: "친구의 오빠가 어디 있는지 묻습니다.",
+                speech: "너의 (오빠)는 지금 어디에 있어?",
+                choices: ["あに", "おにいさん"],
+                correct: 1,
+                desc: "남의 오빠/형은 'おにいさん'이라고 합니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'friend', label: '친구'}]
+            },
+            {
+                scenario: "친구의 여동생에 대해 묻습니다.",
+                speech: "너의 (여동생)은 몇 살이야?",
+                choices: ["いもうと", "いもうとさん"],
+                correct: 1,
+                desc: "남의 여동생은 '산'을 붙여 'いもうとさん'이라고 높여줍니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'friend', label: '친구'}]
+            },
+            {
+                scenario: "친구의 남동생에 대해 묻습니다.",
+                speech: "(남동생)은 축구를 좋아해?",
+                choices: ["おとうとさん", "おとうと"],
+                correct: 0,
+                desc: "남의 남동생은 'おとうとさん'이라고 합니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'friend', label: '친구'}]
+            },
+            {
+                scenario: "길을 잃은 아이에게 엄마를 찾아주려 합니다.",
+                speech: "(엄마)는 어디 계시니?",
+                choices: ["おかあさん", "はは"],
+                correct: 0,
+                desc: "아이의 어머니(남의 가족)를 지칭하므로 'おかあさん'입니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'young_bro', label: '아이'}]
+            },
+            {
+                scenario: "공식적인 자리에서 가족 구성을 말할 때입니다.",
+                speech: "가족은 (아빠), (엄마), 저 세 명입니다.",
+                choices: ["ちち・はは", "おとうさん・おかあさん"],
+                correct: 0,
+                desc: "남에게 내 가족을 소개할 때는 'ちち', 'はは'를 씁니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'stranger', label: '상대방'}]
+            },
+            {
+                scenario: "친구의 형제가 있는지 물어볼 때입니다.",
+                speech: "다나카 군은 (형)이 있어?",
+                choices: ["あに", "おにいさん"],
+                correct: 1,
+                desc: "친구의 형을 물어보는 것이므로 'おにいさん'을 씁니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'friend', label: '친구'}]
+            },
+            {
+                scenario: "전화로 상대방의 아버지를 찾을 때입니다.",
+                speech: "(아버님) 계십니까?",
+                choices: ["おとうさん", "ちち"],
+                correct: 0,
+                desc: "상대방의 아버지는 높여서 'おとうさん'이라고 불러야 합니다.",
+                chars: [{id: 'me', label: '나'}, {id: 'stranger', label: '전화 상대'}]
+            }
+        ];
+        let currentStage = 0;
+        let score = 0;
+        const stageCounter = document.getElementById('stage-counter');
+        const scoreCounter = document.getElementById('score-counter');
+        const progress = document.getElementById('progress');
+        const scenarioText = document.getElementById('scenario-text');
+        const speechText = document.getElementById('speech-text');
+        const sceneCharacters = document.getElementById('scene-characters');
+        const choiceContainer = document.getElementById('choice-container');
+        
+        const feedbackModal = document.getElementById('feedback-modal');
+        const feedbackIcon = document.getElementById('feedback-icon');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackDesc = document.getElementById('feedback-desc');
+        const nextBtn = document.getElementById('next-btn');
+        function loadStage() {
+            const stage = stages[currentStage];
+            stageCounter.innerText = `STAGE ${String(currentStage + 1).padStart(2, '0')}`;
+            progress.style.width = `${((currentStage + 1) / 20) * 100}%`;
+            scenarioText.innerText = stage.scenario;
+            speechText.innerText = stage.speech;
+            
+            sceneCharacters.innerHTML = '';
+            stage.chars.forEach(char => {
+                const div = document.createElement('div');
+                div.className = "character-box";
+                div.innerHTML = `${charSVGs[char.id]}<span class="character-label font-bold">${char.label}</span>`;
+                sceneCharacters.appendChild(div);
+            });
+            choiceContainer.innerHTML = '';
+            stage.choices.forEach((choice, index) => {
+                const btn = document.createElement('button');
+                btn.className = "choice-btn w-full py-4 px-4 text-center bg-white rounded-2xl font-black text-2xl font-jp text-black";
+                btn.innerText = choice;
+                btn.onclick = () => checkAnswer(index);
+                choiceContainer.appendChild(btn);
+            });
+        }
+        function checkAnswer(selectedIndex) {
+            const stage = stages[currentStage];
+            const isCorrect = selectedIndex === stage.correct;
+            if (isCorrect) {
+                score++;
+                scoreCounter.innerText = `SCORE: ${score}`;
+                feedbackIcon.innerText = "✨";
+                feedbackTitle.innerText = "CORRECT!";
+                feedbackTitle.className = "text-4xl font-black mb-2 text-green-500 italic";
+            } else {
+                feedbackIcon.innerText = "😢";
+                feedbackTitle.innerText = "WRONG";
+                feedbackTitle.className = "text-4xl font-black mb-2 text-red-500 italic";
+            }
+            feedbackDesc.innerText = stage.desc;
+            feedbackModal.classList.remove('hidden');
+        }
+        nextBtn.onclick = () => {
+            feedbackModal.classList.add('hidden');
+            currentStage++;
+            if (currentStage < stages.length) {
+                loadStage();
+            } else {
+                showResult();
+            }
+        };
+        function showResult() {
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = `${score}/20`;
+        }
+        window.onload = loadStage;
+    </script>
+</body>
+</html>
